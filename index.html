@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KIU LMS - Davit Lezhava</title>
+
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { background-color: #f0f2f5; padding-top: 80px; }
+
+    .top-nav {
+        background-color: #3498db;
+        color: white;
+        height: 65px;
+        position: fixed;
+        top: 0;
+        width: 100%;
+        z-index: 1000;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 40px;
+    }
+
+    .nav-links { display: flex; list-style: none; gap: 30px; }
+    .nav-links a { color: #bdc3c7; text-decoration: none; cursor: pointer; font-size: 15px; }
+    .nav-links a:hover { color: white; }
+
+    .user-info {
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .avatar {
+        width: 35px;
+        height: 35px;
+        background: #3498db;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: bold;
+    }
+
+    .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+
+    .content-section { display: none; }
+    .active-section { display: block; }
+
+    /* COURSE */
+    .course-card {
+        background: white;
+        padding: 20px;
+        margin-bottom: 15px;
+        border-radius: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .course-title { font-weight: 600; margin-bottom: 6px; }
+    .course-meta { font-size: 14px; color: #555; }
+
+    .status-circle { width: 18px; height: 18px; border-radius: 50%; }
+    .orange { background: orange; }
+    .gray { background: gray; }
+
+    /* TABLE */
+    .schedule-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        margin-top: 10px;
+    }
+
+    .schedule-table th,
+    .schedule-table td {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+        text-align: left;
+        font-size: 14px;
+    }
+
+    .tabs {
+        margin-top: 10px;
+        margin-bottom: 10px;
+    }
+
+    .tabs button {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        background: white;
+        cursor: pointer;
+        border-radius: 5px;
+        margin-right: 5px;
+    }
+
+    .tabs button:hover {
+        background: #eee;
+    }
+
+    /* MODAL */
+    #profile-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        justify-content: center;
+        align-items: center;
+        z-index: 2000;
+    }
+
+    .modal-box {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        width: 300px;
+        text-align: left;
+    }
+
+    .close-btn {
+        margin-top: 15px;
+        padding: 6px 10px;
+        cursor: pointer;
+    }
+</style>
+</head>
+
+<body>
+
+<!-- NAV -->
+<nav class="top-nav">
+    <div><strong>KIU </strong></div>
+
+    <ul class="nav-links">
+        <li><a onclick="showSection('lms')">LMS</a></li>
+        <li><a onclick="showSection('lms')">Dashboard</a></li>
+        <li><a onclick="showSection('calendar')">Calendar</a></li>
+        <li>groups</li>
+        <li>learning card</li>
+    </ul>
+
+    <!-- FIXED CLICK -->
+    <div class="user-info" onclick="toggleProfile()">
+        <span>Davit Lezhava</span>
+        <div class="avatar">DL</div>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- LMS -->
+    <div id="lms" class="content-section active-section">
+        <h2>Current Courses</h2>
+        <div id="course-list"></div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div id="calendar" class="content-section">
+        <h2>Academic Schedule</h2>
+
+        <div class="tabs">
+            <button onclick="filterTable('midterm')">შუალედური გამოცდა</button>
+            <button onclick="filterTable('final')">დასკვნითი გამოცდა</button>
+            <button onclick="filterTable('lectures')">ლექციები</button>
+        </div>
+
+        <table class="schedule-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>სასწ. კურსი</th>
+                    <th>თარიღი</th>
+                    <th>საათი</th>
+                    <th>აუდიტორია</th>
+                </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- PROFILE MODAL -->
+<div id="profile-modal">
+    <div class="modal-box">
+        <h3>Student Profile</h3>
+        <br>
+        <p><b>Name:</b> Davit Lezhava</p>
+        <p><b>ID:</b> 60901165923</p>
+        <p><b>GPA:</b> 2.54</p>
+         <p><b>Semester:</b> 5 </p>
+        <p><b>Credits:</b> 153</p>
+
+        <button class="close-btn" onclick="toggleProfile()">Close</button>
+    </div>
+</div>
+
+<script>
+
+/* LMS */
+const courses = [
+    { title: "სისტემური მენეჯმენტი: Windows & Linux", group: "A", status: "orange" },
+    { title: "პროგრამული ინჟინერია", group: "B", status: "orange" },
+    { title: "ნეტვორკინგი", group: "C", status: "orange" },
+    { title: "მონაცემთა ბაზები 2", group: "A", status: "orange" },
+    { title: "Academic Writing", group: "B", status: "gray" }
+];
+
+const list = document.getElementById("course-list");
+
+courses.forEach(c => {
+    list.innerHTML += `
+        <div class="course-card">
+            <div>
+                <div class="course-title">${c.title}</div>
+                <div class="course-meta">Credits: 6 | Points: 21 | Group ${c.group}</div>
+            </div>
+            <div class="status-circle ${c.status}"></div>
+        </div>
+    `;
+});
+
+/* NAV */
+function showSection(id) {
+    document.querySelectorAll('.content-section').forEach(s => s.style.display = 'none');
+    document.getElementById(id).style.display = 'block';
+}
+
+/* CALENDAR */
+function filterTable(type) {
+    const tbody = document.getElementById("table-body");
+    let rows = "";
+
+    if (type === "midterm") {
+        let d = new Date();
+        d.setDate(d.getDate() + 1);
+
+        rows = `
+            <tr>
+                <td>939</td>
+                <td>ნეტვორკინგი</td>
+                <td>${d.toDateString()}</td>
+                <td>16:00</td>
+                <td>A-2038</td>
+            </tr>
+
+            <tr>
+                <td>873</td>
+                <td>"მონაცემთა ბაზები 2"</td>
+                <td>2026-04-30</td>
+                <td>16:00</td>
+                <td>A-2038</td>
+            </tr>
+        `;
+    }
+
+    if (type === "final") {
+        rows = `
+            <tr>
+                <td>201</td>
+                <td>Final Exam</td>
+                <td>2026-05-25</td>
+                <td>12:00</td>
+                <td>A-201</td>
+            </tr>
+
+            <tr>
+                <td>202</td>
+                <td>Additional Exam</td>
+                <td>2026-04-30</td>
+                <td>12:00</td>
+                <td>A-202</td>
+            </tr>
+        `;
+    }
+
+    if (type === "lectures") {
+        rows = `
+            <tr><td>1</td><td>Algorithms</td><td>Monday</td><td>10:00</td><td>B-101</td></tr>
+            <tr><td>2</td><td>Databases</td><td>Tuesday</td><td>12:00</td><td>B-102</td></tr>
+            <tr><td>3</td><td>Networking</td><td>Wednesday</td><td>10:00</td><td>B-103</td></tr>
+            <tr><td>4</td><td>DevOps</td><td>Thursday</td><td>14:00</td><td>B-104</td></tr>
+            <tr><td>5</td><td>Writing</td><td>Friday</td><td>11:00</td><td>B-105</td></tr>
+        `;
+    }
+
+    tbody.innerHTML = rows;
+}
+
+/* PROFILE */
+function toggleProfile() {
+    const modal = document.getElementById("profile-modal");
+    modal.style.display = (modal.style.display === "flex") ? "none" : "flex";
+}
+
+/* default */
+filterTable("midterm");
+
+</script>
+
+</body>
+</html>
